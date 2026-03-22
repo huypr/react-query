@@ -1,12 +1,12 @@
 import { useMatch, useParams } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Student } from 'types/students.type'
-import { useEffect, useMemo, useState } from 'react'
-import { addStudent } from 'apis/students.api'
-import { error } from 'console'
+import { useMemo, useState } from 'react'
+import { addStudent, getItem, updateStudent } from 'apis/students.api'
 import { isAxiosError } from 'utils/utils'
+import { toast } from 'react-toastify'
 
-type FormStateType = Omit<Student, 'id'>
+type FormStateType = Omit<Student, 'id'> | Student
 const initialFormState: FormStateType = {
   avatar: '',
   email: '',
@@ -17,46 +17,69 @@ const initialFormState: FormStateType = {
   last_name: ''
 }
 
-
-
 export default function AddStudent() {
-  const addMatch = useMatch("/students/add");
-  const isAddMode  = Boolean(addMatch);
+  const addMatch = useMatch('/students/add')
+  const isAddMode = Boolean(addMatch)
   const [formState, setFormState] = useState<FormStateType>(initialFormState)
-  const { mutate, error } = useMutation({
-    mutationFn:(body:FormStateType) => {
-      return addStudent(body);
+  const { id } = useParams()
+  const addStudentMutate = useMutation({
+    mutationFn: (body: FormStateType) => {
+      return addStudent(body)
     }
   })
-  const errorForm = useMemo(()=>{
-    if(isAxiosError(error) && error.response?.status === 422) {
-      return error.response?.data
+  const errorForm = useMemo(() => {
+    if (isAxiosError(addStudentMutate?.error) && addStudentMutate?.error.response?.status === 422) {
+      return addStudentMutate?.error.response?.data
     }
-    return null;
-  },[error])
+    return null
+  }, [addStudentMutate?.error])
   const handleChange = (name: keyof FormStateType, event: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
-    setFormState((prev) => ({...prev, [name]:event.target.value}))
+    setFormState((prev) => ({ ...prev, [name]: event.target.value }))
   }
+
+  useQuery({
+    queryKey: ['student', id],
+    queryFn: () => getItem(id as string),
+    enabled: id !== undefined,
+    onSuccess: (data) => {
+      setFormState(data.data)
+    }
+  })
+  const updateStudentMutation = useMutation({
+    mutationFn: (_) => {
+      return updateStudent(id as string, formState as Student)
+    }
+  })
   const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    mutate(formState,{
-      onSuccess :() => setFormState(initialFormState)
-    });
-    
+    event.preventDefault()
+    if (isAddMode) {
+      addStudentMutate.mutate(formState, {
+        onSuccess: () => {
+          setFormState(initialFormState)
+          toast.success('Add success')
+        }
+      })
+    } else {
+      updateStudentMutation.mutate(undefined, {
+        onSuccess: (data) => {
+          toast.success('Update success')
+        }
+      })
+    }
   }
   return (
     <div>
-      <h1 className='text-lg'> {isAddMode ? 'Add':'Edit'} Student</h1>
-      <form className='mt-6' onSubmit={(event) => handleSubmit(event)} >
+      <h1 className='text-lg'> {isAddMode ? 'Add' : 'Edit'} Student</h1>
+      <form className='mt-6' onSubmit={(event) => handleSubmit(event)}>
         <div className='relative z-0 w-full mb-6 group'>
           <input
             type='text'
             name='floating_email'
             id='floating_email'
-            className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent py-2.5 px-0 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600  dark:focus:border-blue-500'
+            className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent px-0 py-2.5 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600  dark:focus:border-blue-500'
             placeholder=' '
             value={formState.email}
-            onChange={(event) => handleChange("email",event)}
+            onChange={(event) => handleChange('email', event)}
             required
           />
           <label
@@ -74,9 +97,9 @@ export default function AddStudent() {
                   id='gender-1'
                   type='radio'
                   name='gender'
-                  value="male"
-                  checked={formState.gender === "male"}
-                  onChange={(event)=>handleChange("gender", event)}
+                  value='male'
+                  checked={formState.gender === 'male'}
+                  onChange={(event) => handleChange('gender', event)}
                   className='w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600'
                 />
                 <label htmlFor='gender-1' className='ml-2 text-sm font-medium text-gray-900 dark:text-gray-300'>
@@ -88,8 +111,8 @@ export default function AddStudent() {
                   id='gender-2'
                   type='radio'
                   name='gender'
-                  value="female"
-                  onChange={(event)=>handleChange("gender", event)}
+                  value='female'
+                  onChange={(event) => handleChange('gender', event)}
                   className='w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600'
                 />
                 <label htmlFor='gender-2' className='ml-2 text-sm font-medium text-gray-900 dark:text-gray-300'>
@@ -101,9 +124,9 @@ export default function AddStudent() {
                   id='gender-3'
                   type='radio'
                   name='gender'
-                  value="other"
-                  checked={formState.gender === "other"}
-                  onChange={(event)=>handleChange("gender", event)}
+                  value='other'
+                  checked={formState.gender === 'other'}
+                  onChange={(event) => handleChange('gender', event)}
                   className='w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600'
                 />
                 <label htmlFor='gender-3' className='ml-2 text-sm font-medium text-gray-900 dark:text-gray-300'>
@@ -119,8 +142,8 @@ export default function AddStudent() {
             name='country'
             id='country'
             value={formState.country}
-            onChange={(event)=>handleChange('country',event)}
-            className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent py-2.5 px-0 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
+            onChange={(event) => handleChange('country', event)}
+            className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent px-0 py-2.5 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
             placeholder=' '
             required
           />
@@ -137,11 +160,11 @@ export default function AddStudent() {
               type='tel'
               name='first_name'
               id='first_name'
-              className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent py-2.5 px-0 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
+              className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent px-0 py-2.5 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
               placeholder=' '
               required
               value={formState.first_name}
-              onChange={(event)=>handleChange('first_name',event)}
+              onChange={(event) => handleChange('first_name', event)}
             />
             <label
               htmlFor='first_name'
@@ -155,11 +178,11 @@ export default function AddStudent() {
               type='text'
               name='last_name'
               id='last_name'
-              className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent py-2.5 px-0 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
+              className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent px-0 py-2.5 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
               placeholder=' '
               required
               value={formState.last_name}
-              onChange={(event)=>handleChange('last_name',event)}
+              onChange={(event) => handleChange('last_name', event)}
             />
             <label
               htmlFor='last_name'
@@ -175,11 +198,11 @@ export default function AddStudent() {
               type='text'
               name='avatar'
               id='avatar'
-              className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent py-2.5 px-0 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
+              className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent px-0 py-2.5 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
               placeholder=' '
               required
               value={formState.avatar}
-              onChange={(event)=>handleChange('avatar',event)}
+              onChange={(event) => handleChange('avatar', event)}
             />
             <label
               htmlFor='avatar'
@@ -193,10 +216,10 @@ export default function AddStudent() {
               type='text'
               name='btc_address'
               id='btc_address'
-              className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent py-2.5 px-0 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
+              className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent px-0 py-2.5 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:focus:border-blue-500'
               placeholder=' '
               value={formState.btc_address}
-              onChange={(event)=>handleChange('btc_address',event)}
+              onChange={(event) => handleChange('btc_address', event)}
               required
             />
             <label
@@ -209,10 +232,9 @@ export default function AddStudent() {
         </div>
         <button
           type='submit'
-          className='w-full rounded-lg bg-blue-700 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 sm:w-auto'
+          className='w-full rounded-lg bg-blue-700 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 sm:w-auto dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800'
         >
-          {/* {isAddMode ? 'Add' : 'Update'} */}
-          Add
+          {isAddMode ? 'Add' : 'Update'}
         </button>
       </form>
     </div>

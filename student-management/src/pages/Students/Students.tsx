@@ -1,24 +1,40 @@
-import { useQuery } from '@tanstack/react-query'
-import { getStudent } from 'apis/students.api'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { deleteStudent, getStudent } from 'apis/students.api'
 import classNames from 'classnames'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { toast } from 'react-toastify'
 import { useQueryString } from 'utils/utils'
 
 const LIMIT = 10
 export default function Students() {
-  const queryString:{page?:string} = useQueryString();
-  const page = Number(queryString.page) || 1;
-  const {data, isLoading} = useQuery({
-  queryKey:['students', page],
-  queryFn: () => getStudent(page, LIMIT)
-})
-  const totalStudentsCount = Number(data?.headers['x-total-count']) || 0;
-  const totalPage = Math.ceil(totalStudentsCount/ LIMIT);
+  const queryString: { page?: string } = useQueryString()
+  const page = Number(queryString.page) || 1
+  const { data, isLoading } = useQuery({
+    queryKey: ['students', page],
+    queryFn: () => getStudent(page, LIMIT)
+  })
+  const totalStudentsCount = Number(data?.headers['x-total-count']) || 0
+  const totalPage = Math.ceil(totalStudentsCount / LIMIT)
+
+  const deleteStudentMutation = useMutation({
+    mutationFn: (id: number | string) => deleteStudent(id)
+  })
+  const handleDeleteStudent = (id: number) => {
+    deleteStudentMutation.mutate(id, {
+      onSuccess: () => toast.success(`Xoa thanh cong student ${id}`)
+    })
+  }
   return (
     <div>
       <h1 className='text-lg'>Students</h1>
-      <Link to={"/students/add"} type="button" className="bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none">Add Stuedent</Link>
+      <Link
+        to={'/students/add'}
+        type='button'
+        className='bg-brand hover:bg-brand-strong focus:ring-brand-medium shadow-xs rounded-base box-border border border-transparent px-4 py-2.5 text-sm font-medium leading-5 focus:outline-none focus:ring-4'
+      >
+        Add Stuedent
+      </Link>
       {isLoading && (
         <div role='status' className='mt-6 animate-pulse'>
           <div className='h-4 mb-4 bg-gray-200 rounded dark:bg-gray-700' />
@@ -37,7 +53,8 @@ export default function Students() {
           <span className='sr-only'>Loading...</span>
         </div>
       )}
-      {!isLoading && <>
+      {!isLoading && (
+        <>
           <div className='relative mt-6 overflow-x-auto shadow-md sm:rounded-lg'>
             <table className='w-full text-sm text-left text-gray-500 dark:text-gray-400'>
               <thead className='text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400'>
@@ -83,7 +100,7 @@ export default function Students() {
                       </Link>
                       <button
                         className='font-medium text-red-600 dark:text-red-500'
-                        // onClick={() => handleDelete(student.id)}
+                        onClick={() => handleDeleteStudent(student.id)}
                       >
                         Delete
                       </button>
@@ -110,19 +127,28 @@ export default function Students() {
                     </Link>
                   )}
                 </li>
-                {Array(totalPage).fill(0).map((_,index) => {
-                  const pageNumber = index + 1;
-                  const isActive = page === pageNumber
-                  return <li key={index}>
-                    <Link className={classNames(
-                            'border border-gray-300   py-2 px-3 leading-tight  hover:bg-gray-100 hover:text-gray-700 ',
+                {Array(totalPage)
+                  .fill(0)
+                  .map((_, index) => {
+                    const pageNumber = index + 1
+                    const isActive = page === pageNumber
+                    return (
+                      <li key={index}>
+                        <Link
+                          className={classNames(
+                            'border border-gray-300   px-3 py-2 leading-tight  hover:bg-gray-100 hover:text-gray-700 ',
                             {
                               'bg-gray-100 text-gray-700': isActive,
                               'bg-white text-gray-500': !isActive
                             }
-                          )} to={`/students?page=${pageNumber}`}>{pageNumber}</Link>
-                  </li>
-                })}
+                          )}
+                          to={`/students?page=${pageNumber}`}
+                        >
+                          {pageNumber}
+                        </Link>
+                      </li>
+                    )
+                  })}
                 <li>
                   {page === totalPage ? (
                     <span className='px-3 py-2 leading-tight text-gray-500 bg-white border border-gray-300 rounded-r-lg cursor-not-allowed hover:bg-gray-100 hover:text-gray-700 '>
@@ -140,8 +166,8 @@ export default function Students() {
               </ul>
             </nav>
           </div>
-        </> }
-        
+        </>
+      )}
     </div>
   )
 }
