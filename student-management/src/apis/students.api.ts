@@ -1,4 +1,4 @@
-import { Students } from 'types/students.type'
+import { Student, Students } from 'types/students.type'
 import http from 'utils/http'
 
 export const getStudent = (page: number | string, limit: number | string) => {
@@ -8,4 +8,8 @@ export const getStudent = (page: number | string, limit: number | string) => {
       _limit: limit
     }
   })
+}
+
+export const addStudent = (student: Omit<Student, 'id'>) => {
+  return http.post<Student>('/students', student)
 }

@@ -11,13 +11,14 @@ export default function Students() {
   const page = Number(queryString.page) || 1;
   const {data, isLoading} = useQuery({
   queryKey:['students', page],
-  queryFn: () =>  getStudent(page, LIMIT)
+  queryFn: () => getStudent(page, LIMIT)
 })
   const totalStudentsCount = Number(data?.headers['x-total-count']) || 0;
   const totalPage = Math.ceil(totalStudentsCount/ LIMIT);
   return (
     <div>
       <h1 className='text-lg'>Students</h1>
+      <Link to={"/students/add"} type="button" className="bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none">Add Stuedent</Link>
       {isLoading && (
         <div role='status' className='mt-6 animate-pulse'>
           <div className='h-4 mb-4 bg-gray-200 rounded dark:bg-gray-700' />
