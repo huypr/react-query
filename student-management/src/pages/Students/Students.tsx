@@ -1,21 +1,18 @@
+import { useQuery } from '@tanstack/react-query'
 import { getStudent } from 'apis/students.api'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Students as StudentsType } from 'types/students.type'
+import { useQueryString } from 'utils/utils'
 
 const LIMIT = 10
 export default function Students() {
-  const [students, setStudents] = useState<StudentsType>([])
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  useEffect(() => {
-    setIsLoading(true);
-    getStudent(1, 10).then((res) => {
-      setStudents(res.data)
-    }).finally(()=>{
-      setIsLoading(false);
-    })
-  }, [])
-  console.log(students)
+  const queryString:{page?:string} = useQueryString();
+  const page = Number(queryString.page) || 1;
+  const {data,isLoading} = useQuery({
+  queryKey:['students', page],
+  queryFn: () =>  getStudent(page, 10)
+ })
   return (
     <div>
       <h1 className='text-lg'>Students</h1>
@@ -89,7 +86,7 @@ export default function Students() {
                 </tr>
               </thead>
               <tbody>
-                {students.map((student) => (
+                {data?.data?.map((student) => (
                   <tr
                     key={student.id}
                     className='bg-white border-b hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-600'
