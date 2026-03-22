@@ -1,50 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 import { getStudent } from 'apis/students.api'
-import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Students as StudentsType } from 'types/students.type'
+import classNames from 'classnames'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQueryString } from 'utils/utils'
 
 const LIMIT = 10
 export default function Students() {
   const queryString:{page?:string} = useQueryString();
   const page = Number(queryString.page) || 1;
-  const {data,isLoading} = useQuery({
+  const {data, isLoading} = useQuery({
   queryKey:['students', page],
-  queryFn: () =>  getStudent(page, 10)
- })
+  queryFn: () =>  getStudent(page, LIMIT)
+})
+  const totalStudentsCount = Number(data?.headers['x-total-count']) || 0;
+  const totalPage = Math.ceil(totalStudentsCount/ LIMIT);
   return (
     <div>
       <h1 className='text-lg'>Students</h1>
-      {/* <div>
-        <button className='px-5 py-2 mt-6 text-white bg-blue-500 rounded' onClick={() => fetchStudent(10)}>
-          Click 10s
-        </button>
-      </div>
-      <div>
-        <button className='px-5 py-2 mt-6 text-white bg-blue-500 rounded' onClick={() => fetchStudent(2)}>
-          Click 2s
-        </button>
-      </div> */}
-      {/* <div>
-        <button className='px-5 py-2 mt-6 text-white bg-pink-700 rounded' onClick={refetchStudents}>
-          Refetch Students
-        </button>
-      </div>
-      <div>
-        <button className='px-5 py-2 mt-6 text-white bg-pink-700 rounded' onClick={cancelRequestStudents}>
-          Cancel Request Students
-        </button>
-      </div> */}
-      {/* <div className='mt-6'>
-        <Link
-          to='/students/add'
-          className=' rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 '
-        >
-          Add Student
-        </Link>
-      </div> */}
-
       {isLoading && (
         <div role='status' className='mt-6 animate-pulse'>
           <div className='h-4 mb-4 bg-gray-200 rounded dark:bg-gray-700' />
@@ -119,7 +92,7 @@ export default function Students() {
               </tbody>
             </table>
           </div>
-          {/* <div className='flex justify-center mt-6'>
+          <div className='flex justify-center mt-6'>
             <nav aria-label='Page navigation example'>
               <ul className='inline-flex -space-x-px'>
                 <li>
@@ -136,29 +109,19 @@ export default function Students() {
                     </Link>
                   )}
                 </li>
-                {Array(totalPage)
-                  .fill(0)
-                  .map((_, index) => {
-                    const pageNumber = index + 1
-                    const isActive = page === pageNumber
-                    return (
-                      <li key={pageNumber}>
-                        <Link
-                          className={classNames(
+                {Array(totalPage).fill(0).map((_,index) => {
+                  const pageNumber = index + 1;
+                  const isActive = page === pageNumber
+                  return <li key={index}>
+                    <Link className={classNames(
                             'border border-gray-300   py-2 px-3 leading-tight  hover:bg-gray-100 hover:text-gray-700 ',
                             {
                               'bg-gray-100 text-gray-700': isActive,
                               'bg-white text-gray-500': !isActive
                             }
-                          )}
-                          to={`/students?page=${pageNumber}`}
-                        >
-                          {pageNumber}
-                        </Link>
-                      </li>
-                      <></>
-                    )
-                  })}
+                          )} to={`/students?page=${pageNumber}`}>{pageNumber}</Link>
+                  </li>
+                })}
                 <li>
                   {page === totalPage ? (
                     <span className='px-3 py-2 leading-tight text-gray-500 bg-white border border-gray-300 rounded-r-lg cursor-not-allowed hover:bg-gray-100 hover:text-gray-700 '>
@@ -175,7 +138,7 @@ export default function Students() {
                 </li>
               </ul>
             </nav>
-          </div> */}
+          </div>
         </> }
         
     </div>
